@@ -11,9 +11,9 @@ test('typical case 1: hand-calculated multi-course gpa',()=>{
 
     assert.equal(res.totalCredits, 14);
     assert.equal(res.gpa, 3.17);
-    assert.equal(res.cources[0].letter, 'A');
-    assert.equal(res.cources[1].letter, 'B');
-    assert.equal(res.cources[2].letter, 'C+');
+    assert.equal(res.courses[0].letter, 'A');
+    assert.equal(res.courses[1].letter, 'B');
+    assert.equal(res.courses[2].letter, 'C+');
 });
 
 test('typical case 2: mixed passing grades', ()=>{
@@ -61,4 +61,17 @@ test('category coverage across AITU bands', () => {
     assert.equal(mapPercentageToGrade(67).letter, 'C');
     assert.equal(mapPercentageToGrade(62).letter, 'C-');
     assert.equal(mapPercentageToGrade(57).letter, 'D+');
+});
+
+test('overall category thresholds',()=>{
+    assert.equal(calculateGPA([{credits:1, percentage:95}]).category, 'excellent'); // 4.0
+    assert.equal(calculateGPA([{credits:1, percentage:85}]).category, 'good');      // 3.33
+    assert.equal(calculateGPA([{credits:1, percentage:67}]).category, 'satisfactory'); // 2.0
+    assert.equal(calculateGPA([{credits:1, percentage:52}]).category, 'passing_low'); // 1.0
+    assert.equal(calculateGPA([{credits:1, percentage:30}]).category, 'fail'); 
+});
+
+test('invalid input is rejected', ()=>{
+    assert.throws(()=>calculateGPA([]));
+    assert.throws(()=>mapPercentageToGrade(101),RangeError);
 });
