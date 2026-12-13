@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AITU GPA calculator - Variant 10</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <h1>AITU GPA calculator</h1>
+        <p class="subtitle">Variant 10: University course platform</p>
+        <nav class="nav-links">
+          <a href="/">Calculator</a>
+          <a href="/api/history">History (JSON)</a>
+          <a href="/about">About</a>
+        </nav>
+      </header>
+
+      <form method="POST" action="/calculate" class="gpa-form">
+        <div id="courses-list">
+          <fieldset class="course-row">
+            <legend>Course 1</legend>
+            <div class="field">
+              <label for="credits-0">Credits (1-10)</label>
+              <input
+                id="credits-0"
+                name="credits"
+                type="number"
+                min="1"
+                max="10"
+                step="any"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="percentage-0">Percentage (0-100)</label>
+              <input
+                id="percentage-0"
+                name="percentage"
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+                required
+              />
+            </div>
+          </fieldset>
+          <fieldset class="course-row">
+            <legend>Course 2</legend>
+            <div class="field">
+              <label for="credits-1">Credits (1-10)</label>
+              <input
+                id="credits-1"
+                name="credits"
+                type="number"
+                min="1"
+                max="10"
+                step="any"
+              />
+            </div>
+            <div class="field">
+              <label for="percentage-1">Percentage (0-100)</label>
+              <input
+                id="percentage-1"
+                name="percentage"
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+              />
+            </div>
+          </fieldset>
+
+          <fieldset class="course-row">
+            <legend>Course 3</legend>
+            <div class="field">
+              <label for="credits-2">Credits (1-10)</label>
+              <input
+                id="credits-2"
+                name="credits"
+                type="number"
+                min="1"
+                max="10"
+                step="any"
+              />
+            </div>
+            <div class="field">
+              <label for="percentage-2">Percentage (0-100)</label>
+              <input
+                id="percentage-2"
+                name="percentage"
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+              />
+            </div>
+          </fieldset>
+
+          <fieldset class="course-row">
+            <legend>Course 4</legend>
+            <div class="field">
+              <label for="credits-3">Credits (1-10)</label>
+              <input
+                id="credits-3"
+                name="credits"
+                type="number"
+                min="1"
+                max="10"
+                step="any"
+              />
+            </div>
+            <div class="field">
+              <label for="percentage-3">Percentage (0-100)</label>
+              <input
+                id="percentage-3"
+                name="percentage"
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+              />
+            </div>
+          </fieldset>
+
+          <fieldset class="course-row">
+            <legend>Course 5</legend>
+            <div class="field">
+              <label for="credits-4">Credits (1-10)</label>
+              <input
+                id="credits-4"
+                name="credits"
+                type="number"
+                min="1"
+                max="10"
+                step="any"
+              />
+            </div>
+            <div class="field">
+              <label for="percentage-4">Percentage (0-100)</label>
+              <input
+                id="percentage-4"
+                name="percentage"
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+              />
+            </div>
+          </fieldset>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">Calculate GPA</button>
+        </div>
+      </form>
+    </main>
+
+    <footer class="site-footer">
+      <p>Aida Dushayeva · ID: 253462</p>
+    </footer>
+  </body>
+</html>
