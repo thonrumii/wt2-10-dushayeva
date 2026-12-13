@@ -1,0 +1,23 @@
+{
+  "name": "wt2-10-dushayeva",
+  "version": "1.0.0",
+  "description": "Assignment 1 - Variant 10: University Course Platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thonrumii/wt2-10-dushayeva.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/thonrumii/wt2-10-dushayeva/issues"
+  },
+  "homepage": "https://github.com/thonrumii/wt2-10-dushayeva#readme"
+}
