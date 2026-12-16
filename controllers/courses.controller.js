@@ -76,4 +76,12 @@ async function remove(req, res) {
   await courses.remove(req.params.id);
   res.redirect(303, '/courses?msg=deleted');
 }
-module.exports = {list,showNew,show,showEdit,create,update,remove };
+//get /api/courses 
+async function apiList(req, res) {
+  res.json(await courses.list(req.query));
+}
+//get /api/courses/:id 
+function apiShow(req, res) {
+  res.json(res.locals.item);
+}
+module.exports = {list,showNew,show,showEdit, create,update, remove,apiList,apiShow };
