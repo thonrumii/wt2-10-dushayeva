@@ -7,7 +7,7 @@ class CorruptedDataError extends Error {
     constructor(message='courses.json file is corrupted'){
         super(message);
         this.name='CorruptedDataError';
-        this.statusCode=500;
+        this.type='corrupted';
     }
 }
 let queue=Promise.resolve();
