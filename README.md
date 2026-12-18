@@ -1,49 +1,77 @@
-# Variant 10 - AITU GPA calculator (University course platform)
+# Variant 10 - University course platform and GPA calculator
 
 - **Student:** Aida Dushayeva
 - **StudentId:** 253462
 
-Plain Node.js web application for *Assignment 1*, calculating course grades and credit weighted GPA on the AITU grading scale.
+An Express 5 application with an MVC structure. It has three parts:
+- **Courses (main resource):** create, view, search, filter, sort, edit and delete courses. Data lives in `data/courses.json`.
+- **GPA calculator (from A1):** calculates a credit-weighted GPA on the AITU scale, as a web page and a JSON endpoint.
+- **Home and about pages.**
 
 ## How to install and run
-
-1. Install dependencies:
+**Requirements:** Node.js 24 LTS or newer, and npm.
 ```
+git clone https://github.com/thonrumii/wt2-10-dushayeva
+cd wt2-10-dushayeva
+git checkout a2
 npm install
-```
-2. Run unit tests:
-```
 npm test
-```
-3. Start the server:
-```
 npm start
 ```
+Open http://localhost:3000 in a browser.
+Optional environment variable: `PORT` (default `3000`).
 
-## Environment variables
-Copy `.env.example` to `.env` if needed (`.env` is gitignored):
-| Variable | Default | Description |
-| -------- | ------- | ----------- |
-| PORT     | 3000    | HTTP port the server listens on |
+## Pages
+| Method | Path | Purpose | Success | Errors |
+|---|---|---|---|---|
+| GET | `/` | Home page | 200 | — |
+| GET | `/about` | Name, ID, variant, domain | 200 | — |
+| GET | `/courses` | List with search, filter and sort | 200 | 400 invalid query value |
+| GET | `/courses/new` | Empty form for a new course | 200 | — |
+| POST | `/courses` | Create a course | 303 to the new course | 400 form again with errors; 409 duplicate code, form again |
+| GET | `/courses/:id` | Course details | 200 | 404 |
+| GET | `/courses/:id/edit` | Edit form | 200 | 404 |
+| POST | `/courses/:id` | Update a course | 303 to the course | 400 form again; 404; 409 duplicate code |
+| POST | `/courses/:id/delete` | Delete a course | 303 to the list | 404 |
+| GET | `/calculator` | GPA calculator page | 200 | 400 invalid input, form again |
 
-## Endpoints
+Query parameters for `/courses`:
+- `q`: searches `code`, `title` and `notes`, case-insensitive.
+- `language`: `en`, `ru` or `kz`. Empty means all.
+- `sort`: `code`, `title`, `credits` or `trimester`. Default `code`.
+- `order`: `asc` or `desc`. Default `asc`.
+
+An empty value means the default. Any other unknown value returns 400.
+
+## JSON API
 | Method | Path | Input | Success | Errors |
-| ------ | ---- | ----- | ------- | ------ |
-| GET | `/` | - | `200` (`text/html; charset=utf-8`) GPA form page | `405` with `Allow:GET` on wrong method |
-| GET | `/style.css` | - | `200` (`text/css; charset=utf-8`) stylesheet | `405` with `Allow:GET` on wrong method |
-| POST | `/calculate` | `application/x-www-form-urlencoded (credits, percentage)` | `200` HTML result page + appends to history | `400` HTML form with errors & entered values; `413` if body > 10 KB |
-| GET | `/api/calculate` | Query params (`credits`, `percentage`) | `200` (`application/json`) result object + appends to history | `400` `{ "error": "ValidationError", "details": { ... } }` on invalid limit |
-| GET | `/api/history` | Optional `?limit= (1–100, default 20)` | `200` (`application/json`) array, newest first | `400` on valid `limit` |
-| DELETE | `/api/history` | - | `204` empty body | `405` with `Allow:GET, DELETE` on wrong method |
-| GET | `/about` | - | `200` HTML page with name, student ID, variant, and domain | `405` with `Allow:GET` on wrong method |
-| Any | Unknown path | - | - | `404` HTML(or `404` JSON) |
+|---|---|---|---|---|
+| GET | `/api/courses` | Same query parameters as the list page | 200, JSON array | 400 `ValidationError` |
+| GET | `/api/courses/:id` | Course ID | 200, JSON course | 404 `NotFound` |
+| GET | `/api/calculate` | `credits`, `percentage` in the query string | 200, JSON GPA result | 400 `ValidationError` with `details` |
+
+Unknown paths return 404: JSON for paths under `/api/`, an HTML page for everything else.
+
+## Business rule
+Course codes are unique, ignoring letter case. Creating or changing a course to a code that another course already uses returns **409 Conflict**. On the HTML form, the form is shown again with the message "This code is already used by another course."
 
 ## Screenshots
-All of the screenshots, demonstrating following requirements, can be found in `doc/screenshots` folder.
-1. Form (`form1.png`, `form2.png`)
-2. Result (`results.png`)
-3. 400 page (`400page1.png`, `400page2.png`)
-4. Postman for /api/calculate (`postman.png`)
+All of the screenshots, demonstrating following requirements, can be found in `doc/screenshots/a2` folder.
+1. List with filters (list.png)
+2. Form with errors (form-errors.png)
+3. Duplicate code (409, form shown again) (duplicate.png)
+4. Course details (details.png)
+5. 404 page (404.png)
+6. `<script>` test (xss.png)
+7. API response (api.png)
+8. Mobile layout (mobile.png)
 
 ## Decisions
-I built the service with Node.js's built-in node:http module and CommonJS modules without external runtime packages so request parsing, routing, headers, and status codes remain explicit. lib/calculator.js is kept pure (no file, network, or console I/O) and rounds only final displayed/returned GPA values to two decimal places while preserving full precision during weighted point summation.
+
+- Services throw `validation`, `notFound`, `conflict` or `corrupted` errors. The error handler maps them to 400, 404, 409 and 500
+- The validator attaches the view and the entered values to the error, so the user sees the same input again
+- `notes` field holds the personal element required by the spec, and it is searchable.
+- Reads and writes go through one queue. Writes use a temporary file and a rename, so a crash cannot leave a half-written file.
+- The service also accepts partial updates, but the form always submits all editable fields.
+- `GET /calculator` and `GET /api/calculate` calculate without writing anything.
+- `/courses/new` is defined before `/courses/:id`,so `new` is not read as an ID.
