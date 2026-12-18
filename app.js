@@ -6,6 +6,7 @@ const {errorHandler}=require('./middlewares/error-handler');
 const pagesRouter=require('./routes/pages.routes');
 const coursesRouter=require('./routes/courses.routes');
 const apiRouter=require('./routes/api.routes');
+const calculatorRouter=require('./routes/calculator.routes');
 const app=express();
 
 app.set('view engine', 'ejs');
@@ -22,6 +23,7 @@ app.use(express.urlencoded({extended:false}));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(logger);
 app.use('/courses', coursesRouter);
+app.use('/calculator', calculatorRouter);
 app.use('/api',apiRouter);
 app.use('/',pagesRouter);
 app.use(notFound);
