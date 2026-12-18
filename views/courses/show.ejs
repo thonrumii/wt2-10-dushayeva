@@ -1,0 +1,29 @@
+<%- include('../partials/header', { title: item.title }) %>
+<% const messages = { created: 'Course created.', updated: 'Course updated.' }; %>
+<% if (msg && messages[msg]) { %>
+    <div class="hint" role="status"><%= messages[msg] %></div>
+<% } %>
+<section class="result-card">
+    <h2><%= item.code %> · <%= item.title %></h2>
+    <dl>
+        <dt>Credits</dt><dd><%= item.credits %></dd>
+        <dt>Trimester</dt><dd><%= item.trimester %></dd>
+        <dt>Language</dt><dd><%= item.language %></dd>
+        <dt>Capacity</dt><dd><%= item.capacity %></dd>
+        <% if (item.notes) { %>
+        <dt>Notes</dt><dd><%= item.notes %></dd>
+        <% } %>
+        <dt>Created</dt><dd><%= item.createdAt %></dd>
+        <dt>Last updated</dt><dd><%= item.updatedAt %></dd>
+    </dl>
+</section>
+<div class="actions">
+    <a href="/courses/<%= item.id %>/edit" class="btn btn-primary">Edit</a>
+    <a href="/courses" class="btn">Back to list</a>
+    <form method="POST" action="/courses/<%= item.id %>/delete"
+            onsubmit="return confirm('Delete this course? This cannot be undone.');">
+        <button type="submit" class="btn btn-danger">Delete</button>
+    </form>
+</div>
+
+<%- include('../partials/footer') %>

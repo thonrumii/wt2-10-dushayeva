@@ -1,0 +1,63 @@
+<%- include('partials/header', { title: 'Calculator' }) %>
+<h2>GPA calculator (AITU scale)</h2>
+<p>Enter up to five courses. Leave unused rows empty.</p>
+<% if (Object.keys(errors).length > 0) { %>
+    <div class="alert alert-error" role="alert">
+        <h2>Please fix the following errors:</h2>
+        <ul>
+        <% Object.values(errors).forEach((msg) => { %>
+            <li><%= msg %></li>
+        <% }) %>
+        </ul>
+    </div>
+<% } %>
+<form method="GET" action="/calculator" class="gpa-form">
+    <div id="courses-list">
+        <% rows.forEach((row, i) => { %>
+        <% const single = rows.length === 1; %>
+        <% const cKey = single ? 'credits' : `course_${i + 1}_credits`; %>
+        <% const pKey = single ? 'percentage' : `course_${i + 1}_percentage`; %>
+        <fieldset class="course-row">
+            <legend>Course <%= i + 1 %></legend>
+            <div class="field">
+            <label for="credits-<%= i %>">Credits (1-10)</label>
+            <input id="credits-<%= i %>" name="credits" type="number"
+                    min="1" max="10" step="any" <%= i === 0 ? 'required' : '' %>
+                    value="<%= row.credits %>" />
+            <% if (errors[cKey]) { %><p class="error-text"><%= errors[cKey] %></p><% } %>
+            </div>
+            <div class="field">
+            <label for="percentage-<%= i %>">Percentage (0-100)</label>
+            <input id="percentage-<%= i %>" name="percentage" type="number"
+                    min="0" max="100" step="any" <%= i === 0 ? 'required' : '' %>
+                    value="<%= row.percentage %>" />
+            <% if (errors[pKey]) { %><p class="error-text"><%= errors[pKey] %></p><% } %>
+            </div>
+        </fieldset>
+        <% }) %>
+    </div>
+    <div class="actions">
+        <button type="submit" class="btn btn-primary">Calculate</button>
+        <a href="/calculator" class="btn">Clear</a>
+    </div>
+</form>
+
+<% if (result) { %>
+    <section class="result-card">
+        <p class="gpa-score">Credit-weighted GPA: <strong><%= result.gpa %></strong></p>
+        <p>Total credits: <strong><%= result.totalCredits %></strong></p>
+        <p>
+        Category:
+        <span class="badge badge-<%= result.category %>"><%= result.category.replace('_', ' ').toUpperCase() %></span>
+        </p>
+        <h2>Courses</h2>
+        <ul class="breakdown-list">
+        <% result.courses.forEach((c, i) => { %>
+            <li>Course <%= i + 1 %>: <%= c.credits %> credits, <%= c.percentage %>% →
+                <strong><%= c.letter %></strong> (<%= c.points %> pts)</li>
+        <% }) %>
+        </ul>
+    </section>
+<% } %>
+
+<%- include('partials/footer') %>

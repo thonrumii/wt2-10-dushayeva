@@ -1,0 +1,11 @@
+<%- include('partials/header', { title: 'About' }) %>
+
+<section class="about-card">
+    <h2>About this service</h2>
+    <p><strong>Student name:</strong> <%= personal.fullName %></p>
+    <p><strong>Student ID:</strong> <%= personal.studentId %></p>
+    <p><strong>Variant:</strong> <%= personal.variant %></p>
+    <p><strong>Domain:</strong> <%= personal.domain %></p>
+</section>
+
+<%- include('partials/footer') %>

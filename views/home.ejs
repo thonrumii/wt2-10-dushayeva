@@ -1,0 +1,14 @@
+<%- include('partials/header', { title: 'Home' }) %>
+
+<section class="result-card">
+    <h2>Welcome</h2>
+    <p>This service manages university courses. It currently holds
+        <strong><%= count %></strong> courses.</p>
+    <ul>
+        <li><a href="/courses">Browse, search and sort courses</a></li>
+        <li><a href="/courses/new">Add a new course</a></li>
+        <li><a href="/calculator">Calculate a GPA on the AITU scale</a></li>
+    </ul>
+</section>
+
+<%- include('partials/footer') %>

@@ -19,5 +19,9 @@
   "bugs": {
     "url": "https://github.com/thonrumii/wt2-10-dushayeva/issues"
   },
-  "homepage": "https://github.com/thonrumii/wt2-10-dushayeva#readme"
+  "homepage": "https://github.com/thonrumii/wt2-10-dushayeva#readme",
+  "dependencies": {
+    "ejs": "^7.0.2",
+    "express": "^5.3.0"
+  }
 }

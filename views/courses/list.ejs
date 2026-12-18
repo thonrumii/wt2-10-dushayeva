@@ -1,0 +1,80 @@
+<%- include('../partials/header', { title: 'Courses' }) %>
+<% const messages = { created: 'Course created.', updated: 'Course updated.', deleted: 'Course deleted.' }; %>
+<% if (msg && messages[msg]) { %>
+    <div class="hint" role="status"><%= messages[msg] %></div>
+<% } %>
+<header class="page-header">
+    <h2>Courses (<%= items.length %>)</h2>
+    <p><a href="/courses/new" class="btn btn-primary">Add a course</a></p>
+</header>
+
+<form method="GET" action="/courses" class="gpa-form">
+    <div class="field">
+        <label for="q">Search code, title or notes</label>
+        <input id="q" name="q" type="search" value="<%= query.q %>" />
+    </div>
+
+    <div class="field">
+        <label for="language">Language</label>
+        <select id="language" name="language">
+        <option value="" <%= query.language === '' ? 'selected' : '' %>>All languages</option>
+        <% languages.forEach((lang) => { %>
+            <option value="<%= lang %>" <%= query.language === lang ? 'selected' : '' %>><%= lang %></option>
+        <% }) %>
+        </select>
+    </div>
+
+    <div class="field">
+        <label for="sort">Sort by</label>
+        <select id="sort" name="sort">
+        <% sortFields.forEach((field) => { %>
+            <option value="<%= field %>" <%= query.sort === field ? 'selected' : '' %>><%= field %></option>
+        <% }) %>
+        </select>
+    </div>
+
+    <div class="field">
+        <label for="order">Order</label>
+        <select id="order" name="order">
+        <option value="asc" <%= query.order === 'asc' ? 'selected' : '' %>>Ascending</option>
+        <option value="desc" <%= query.order === 'desc' ? 'selected' : '' %>>Descending</option>
+        </select>
+    </div>
+
+    <div class="actions">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <a href="/courses" class="btn">Reset</a>
+    </div>
+</form>
+<% if (items.length === 0) { %>
+    <p>No courses match these filters.</p>
+<% } else { %>
+    <div class="table-wrap">
+        <table>
+        <thead>
+            <tr>
+            <th>Code</th>
+            <th>Title</th>
+            <th>Credits</th>
+            <th>Trimester</th>
+            <th>Language</th>
+            <th>Capacity</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% items.forEach((c) => { %>
+            <tr>
+                <td><a href="/courses/<%= c.id %>"><%= c.code %></a></td>
+                <td><%= c.title %></td>
+                <td><%= c.credits %></td>
+                <td><%= c.trimester %></td>
+                <td><%= c.language %></td>
+                <td><%= c.capacity %></td>
+            </tr>
+            <% }) %>
+        </tbody>
+        </table>
+    </div>
+<% } %>
+
+<%- include('../partials/footer') %>

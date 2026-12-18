@@ -1,0 +1,91 @@
+[
+  {
+    "id": "b6071151-906c-4226-9fa4-4aaf5ba9c6d4",
+    "code": "WT1208",
+    "title": "Web Technologies 1",
+    "credits": 5,
+    "trimester": 4,
+    "language": "en",
+    "capacity": 30,
+    "createdAt": "2026-09-01T09:00:00.000Z",
+    "updatedAt": "2026-09-01T09:00:00.000Z",
+    "notes": "Done by Dushayeva Aida, student id: 253462"
+  },
+  {
+    "id": "3d1eab68-dafb-40d4-a061-d7fe561dc3c5",
+    "code": "WT2113",
+    "title": "Web Technologies 2",
+    "credits": 6,
+    "trimester": 6,
+    "language": "en",
+    "capacity": 45,
+    "createdAt": "2026-09-01T09:15:00.000Z",
+    "updatedAt": "2026-09-01T09:15:00.000Z"
+  },
+  {
+    "id": "968fd7b3-c964-43b8-9889-7c56aa8b0e0b",
+    "code": "RL5063",
+    "title": "Russian Language",
+    "credits": 5,
+    "trimester": 4,
+    "language": "ru",
+    "capacity": 25,
+    "createdAt": "2026-09-01T09:30:00.000Z",
+    "updatedAt": "2026-09-01T09:30:00.000Z"
+  },
+  {
+    "id": "2f271ef0-af54-482a-81e9-a7aaee11bf60",
+    "code": "AD1459",
+    "title": "Algorithms and Data Structures",
+    "credits": 6,
+    "trimester": 7,
+    "language": "en",
+    "capacity": 40,
+    "createdAt": "2026-09-01T09:33:00.000Z",
+    "updatedAt": "2026-09-01T09:33:00.000Z"
+  },
+  {
+    "id": "20cda8d0-f385-4302-96b6-6942cecb1e92",
+    "code": "SA3684",
+    "title": "Software Architecture",
+    "credits": 8,
+    "trimester": 10,
+    "language": "en",
+    "capacity": 24,
+    "createdAt": "2026-09-01T09:00:00.000Z",
+    "updatedAt": "2026-09-01T09:00:00.000Z"
+  },
+  {
+    "id": "2314278b-8f7a-4fe2-8aa0-a308b3aeab69",
+    "code": "KZ1112",
+    "title": "Kazakh Language Foundations",
+    "credits": 4,
+    "trimester": 1,
+    "language": "kz",
+    "capacity": 24,
+    "createdAt": "2026-09-01T09:51:00.000Z",
+    "updatedAt": "2026-09-01T09:51:00.000Z"
+  },
+  {
+    "id": "a1c2a07e-4634-4d17-9cdd-01bb9414e065",
+    "code": "HK9846",
+    "title": "History of Kazakhstan",
+    "credits": 6,
+    "trimester": 3,
+    "language": "kz",
+    "capacity": 31,
+    "createdAt": "2026-09-01T10:00:00.000Z",
+    "updatedAt": "2026-09-01T10:00:00.000Z"
+  },
+  {
+    "id": "3e7682f8-bbd1-4d40-ae86-f7ccf27e7810",
+    "code": "DM4723",
+    "title": "Discrete Mathematics",
+    "credits": 5,
+    "trimester": 8,
+    "language": "ru",
+    "capacity": 30,
+    "createdAt": "2026-09-01T10:10:00.000Z",
+    "updatedAt": "2026-09-01T10:11:00.000Z"
+  }
+]
