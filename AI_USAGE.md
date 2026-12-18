@@ -1,15 +1,14 @@
 # AI Usage
 
 ## Tools I used
-- Google Gemini
 - ClaudeAi
 
 ## How AI was used
-- Discussed project structure and helped in organizing a plan for completion of Assignment 1
-- Reviewed the code and test cases, gave feedback on how to improve
-- Helped check edge cases and improve validity check
+- Used for explaining the concepts: the request-response cycle, how `require` catches modules, difference between dependencies and devDependencies
+- Reviewed the code and helped in debugging, checked my code against assignment rules
+- Suggested the order/plan in which I should tackle tasks
 
 ## What I did/changed myself
-- Configured the repository
-- Authored, edited, and refined GPA calculator logic, unit tests, validation rules, storage. HTTP routing, HTML form, and stylesheet
-- Fixed typos and bugs found during review and testing and verified every part
+- Wrote and edited every file by hand. Implemented and wired the Express 5 routers, controllers, services, repository, views, and `lib/calculator.js` integration
+- Authored and verified the variant seed data in `data/<items>.json`
+- Ran `npm test`, manually tested HTML forms
