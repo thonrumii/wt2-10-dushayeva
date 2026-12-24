@@ -22,6 +22,7 @@
   "homepage": "https://github.com/thonrumii/wt2-10-dushayeva#readme",
   "dependencies": {
     "ejs": "^7.0.2",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   }
 }
