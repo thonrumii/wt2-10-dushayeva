@@ -1,115 +1,108 @@
-const fs=require('node:fs/promises');
-const path=require('node:path');
-const DATA_FILE = path.join(__dirname,'..', 'data', 'courses.json');
-const TEMP_FILE=`${DATA_FILE}.tmp`;
+const {pool}=require('../lib/db');
+const COLUMNS=`id, code, title, credits, trimester, language, capacity, seats_available, topic, notes, created_at, updated_at`;
 
-class CorruptedDataError extends Error {
-    constructor(message='courses.json file is corrupted'){
-        super(message);
-        this.name='CorruptedDataError';
-        this.type='corrupted';
-    }
+function toCourse(row) {
+    if (!row) return null;
+    return {
+        id: row.id,
+        code: row.code,
+        title: row.title,
+        credits: row.credits,
+        trimester: row.trimester,
+        language: row.language,
+        capacity: row.capacity,
+        seatsAvailable: row.seats_available,
+        topic: row.topic,
+        notes: row.notes,
+        createdAt: row.created_at.toISOString(),
+        updatedAt: row.updated_at.toISOString(),
+    };
 }
-let queue=Promise.resolve();
-
-function enqueue(task){
-    const next=queue.then(task, task);
-    queue=next.catch(()=>{});
-    return next;
+const UPDATABLE = {
+    code: 'code',
+    title: 'title',
+    credits: 'credits',
+    trimester: 'trimester',
+    language: 'language',
+    capacity: 'capacity',
+    notes: 'notes',
+};
+async function findAll() {
+    const { rows } = await pool.query(`SELECT ${COLUMNS} FROM courses ORDER BY code`);
+    return rows.map(toCourse);
 }
-
-async function readAll(){
-    let raw;
-    try{
-        raw = await fs.readFile(DATA_FILE,'utf8');
-    } catch(err){
-        if(err.code==='ENOENT')return [];
+async function findById(id) {
+    const { rows } = await pool.query(`SELECT ${COLUMNS} FROM courses WHERE id = $1`, [id]);
+    return toCourse(rows[0]);
+}
+async function findByCode(code) {
+    const { rows } = await pool.query(`SELECT ${COLUMNS} FROM courses WHERE code = $1`, [code]);
+    return toCourse(rows[0]);
+}
+async function insertIfCodeFree(course) {
+    try {
+        const { rows } = await pool.query(
+        `INSERT INTO courses (id, code, title, credits, trimester, language, capacity, seats_available, notes, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $9)
+        RETURNING ${COLUMNS}`,
+        [course.id, course.code, course.title, course.credits, course.trimester,
+        course.language, course.capacity, course.notes ?? null, course.createdAt]
+        );
+        return { ok: true, record: toCourse(rows[0]) };
+    } catch (err) {
+        if (err.code === '23505') return { ok: false, reason: 'duplicateCode' };
         throw err;
     }
-    if(raw.trim()==='')return [];
-
-    let parsed;
-    try{
-        parsed=JSON.parse(raw);
-    }catch(err){
-        throw new CorruptedDataError();
+}
+async function updateIfCodeFree(id, changes) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const current = await client.query('SELECT capacity FROM courses WHERE id = $1 FOR UPDATE', [id]);
+        if (current.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return { ok: false, reason: 'notFound' };
+        }
+        const sets = [];
+        const values = [];
+        for (const [key, column] of Object.entries(UPDATABLE)) {
+            if (changes[key] !== undefined) {
+                values.push(changes[key] ?? null);
+                sets.push(`${column} = $${values.length}`);
+            }
+        }
+        if (changes.capacity !== undefined) {
+            values.push(changes.capacity - current.rows[0].capacity);
+            sets.push(`seats_available = seats_available + $${values.length}`);
+        }
+        values.push(changes.updatedAt ?? new Date().toISOString());
+        sets.push(`updated_at = $${values.length}`);
+        values.push(id);
+        const { rows } = await client.query(
+            `UPDATE courses SET ${sets.join(', ')}
+            WHERE id = $${values.length}
+            RETURNING ${COLUMNS}`,
+            values
+        );
+        await client.query('COMMIT');
+        return { ok: true, record: toCourse(rows[0]) };
+    } catch (err) {
+        await client.query('ROLLBACK');
+        if (err.code === '23505') return { ok: false, reason: 'duplicateCode' };
+        throw err;
+    } finally {
+        client.release();
     }
-    if(!Array.isArray(parsed)){
-        throw new CorruptedDataError('courses.json root is not an array');
-    }
-    return parsed;
+}
+async function remove(id) {
+    const { rowCount } = await pool.query('DELETE FROM courses WHERE id = $1', [id]);
+    return rowCount > 0;
 }
 
-async function writeAll(records){
-    await fs.mkdir(path.dirname(DATA_FILE), {recursive:true});
-    await fs.writeFile(TEMP_FILE,`${JSON.stringify(records,null,2)}\n`,'utf8');
-    await fs.rename(TEMP_FILE,DATA_FILE);
-}
-
-function findAll(){
-    return enqueue(()=>readAll());
-}
-function findById(id){
-    return enqueue(async()=>{
-        const records = await readAll();
-        return records.find((c)=>c.id===id)??null;
-    });
-}
-function findByCode(code){
-    return enqueue(async()=>{
-        const records=await readAll();
-        return records.find((c)=>c.code===code)??null;
-    });
-}
-
-function insertIfCodeFree(course){
-    return enqueue(async()=>{
-        const records= await readAll();
-        if(records.some((c)=>c.code===course.code)){
-            return{ok:false, reason:'duplicateCode'};
-        }
-        await writeAll([...records, course]);
-        return {ok:true, record:course};
-    });
-}
-
-function updateIfCodeFree(id, changes){
-    return enqueue(async()=>{
-        const records=await readAll();
-        const index=records.findIndex((c)=>c.id===id);
-        if(index===-1){
-            return {ok:false, reason:'notFound'};
-        }
-        if(changes.code!==undefined && records.some((c,i)=>i!==index && c.code===changes.code)){
-            return{ok:false, reason:'duplicateCode'};
-        }
-        const updated={
-            ...records[index],
-            ...changes,
-            id:records[index].id,
-            createdAt:records[index].createdAt,
-        };
-        records[index]=updated;
-        await writeAll(records);
-        return {ok:true, record:updated};
-    });
-}
-
-function remove(id){
-    return enqueue(async()=>{
-        const records=await readAll();
-        const remaining=records.filter((c)=>c.id!==id);
-        if(remaining.length===records.length){return false;}
-        await writeAll(remaining);
-        return true;
-    });
-}
-
-module.exports={
-    CorruptedDataError,
+module.exports = {
     findAll,
-    findByCode,
     findById,
+    findByCode,
     insertIfCodeFree,
     updateIfCodeFree,
     remove,
