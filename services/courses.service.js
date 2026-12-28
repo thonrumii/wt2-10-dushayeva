@@ -134,6 +134,28 @@ async function enrollStudent(courseId, studentId) {
     if (!result.ok) throw fail('conflict', 'This course has no free seats.');
     return result.record;
 }
+function readDate(raw, name, problems) {
+    if (raw === undefined || raw === '') return null;
+    const time = typeof raw === 'string' ? Date.parse(raw) : NaN;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(time)) {
+        problems[name] = `${name} must be a date in the format YYYY-MM-DD.`;
+        return null;
+    }
+    return new Date(time).toISOString();
+}
+//get /api/reports/course-grades?from=YYYY-MM-DD&to=YYYY-MM-DD
+async function courseGradesReport(query = {}) {
+    const problems = {};
+    const from = readDate(query.from, 'from', problems);
+    const to = readDate(query.to, 'to', problems);
+    if (from && to && from > to) {
+        problems.to = 'to must be on or after from.';
+    }
+    if (Object.keys(problems).length > 0) {
+        throw fail('validation', 'Invalid query.', problems);
+    }
+    return repo.courseGradesReport({ from, to });
+}
 module.exports = {
     LANGUAGES,
     SORT_FIELDS,
@@ -145,5 +167,6 @@ module.exports = {
     remove,
     listEnrollments,
     getDetails,
-    enrollStudent
+    enrollStudent,
+    courseGradesReport
 };

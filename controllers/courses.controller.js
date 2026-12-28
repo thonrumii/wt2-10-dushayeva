@@ -109,4 +109,8 @@ async function apiEnroll(req, res) {
         .location(`/api/courses/${req.params.id}/enrollments/${enrollment.id}`)
         .json(enrollment);
 }
-module.exports = {list,showNew,show,showEdit, create,update, remove,apiList,apiShow , apiCreate,apiUpdate,apiRemove,apiEnrollments, apiEnroll};
+//get /api/reports/course-grades
+async function apiGradesReport(req,res){
+    res.json(await courses.courseGradesReport(req.query));
+}
+module.exports = {list,showNew,show,showEdit, create,update, remove,apiList,apiShow , apiCreate,apiUpdate,apiRemove,apiEnrollments, apiEnroll, apiGradesReport};

@@ -15,5 +15,6 @@ router.put('/courses/:id',checkJson,courses.apiUpdate);
 router.post('/courses/:id/enrollments',loadCourse,checkEnrollment,courses.apiEnroll);
 router.delete('/courses/:id', courses.apiRemove);
 router.get('/courses/:id/enrollments', loadCourse,courses.apiEnrollments)
+router.get('/reports/course-grades', courses.apiGradesReport);
 router.get('/calculate', calc.apiCalculate);
 module.exports=router;

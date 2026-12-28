@@ -158,7 +158,28 @@ async function findWithEnrollments(id) {
         }));
     return course;
 }
-
+async function courseGradesReport({ from, to }) {
+    const { rows } = await pool.query(
+        `SELECT c.code,
+                c.title,
+                COUNT(e.id)::int                  AS enrolled,
+                ROUND(AVG(e.grade_percent), 2)    AS avg_grade
+        FROM courses c
+        LEFT JOIN enrollments e
+                ON e.course_id = c.id
+                AND ($1::timestamptz IS NULL OR e.created_at >= $1)
+                AND ($2::timestamptz IS NULL OR e.created_at <  $2)
+        GROUP BY c.id, c.code, c.title
+        ORDER BY c.code`,
+        [from ?? null, to ?? null]
+    );
+    return rows.map((r) => ({
+        code: r.code,
+        title: r.title,
+        enrolled: r.enrolled,
+        avgGrade: r.avg_grade === null ? null : Number(r.avg_grade),
+    }));
+}
 module.exports = {
     findPage,
     findAll,
@@ -168,4 +189,5 @@ module.exports = {
     insertIfCodeFree,
     updateIfCodeFree,
     remove,
+    courseGradesReport
 };
