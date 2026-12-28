@@ -14,6 +14,6 @@ test('an unknown sort field is rejected before reading any data', async () => {
 });
 
 test('the default sort orders results by code ascending', async () => {
-  const codes = (await list({})).map((c) => c.code);
+  const codes = (await list({})).data.map((c) => c.code);
   assert.deepEqual(codes, [...codes].sort());
 });

@@ -1,5 +1,16 @@
 const {pool}=require('../lib/db');
 const COLUMNS=`id, code, title, credits, trimester, language, capacity, seats_available, topic, notes, created_at, updated_at`;
+const SORT_COLUMNS={code:'code', title:'title', credits:'credits', trimester:'trimester'};
+const UPDATABLE = {
+    code: 'code',
+    title: 'title',
+    credits: 'credits',
+    trimester: 'trimester',
+    language: 'language',
+    capacity: 'capacity',
+    notes: 'notes',
+    topic:'topic',
+};
 
 function toCourse(row) {
     if (!row) return null;
@@ -18,15 +29,35 @@ function toCourse(row) {
         updatedAt: row.updated_at.toISOString(),
     };
 }
-const UPDATABLE = {
-    code: 'code',
-    title: 'title',
-    credits: 'credits',
-    trimester: 'trimester',
-    language: 'language',
-    capacity: 'capacity',
-    notes: 'notes',
-};
+//escapes % and _ so it won't return every row in the search
+function escapeLike(text) {
+    return text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+async function findPage({ q, language, sort, order, page, limit }) {
+    const where = [];
+    const params = [];
+    if (q) {
+        params.push(`%${escapeLike(q)}%`);
+        const p = `$${params.length}`;
+        where.push(`(code ILIKE ${p} OR title ILIKE ${p} OR notes ILIKE ${p})`);
+    }
+    if (language) {
+        params.push(language);
+        where.push(`language = $${params.length}`);
+    }
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const column = SORT_COLUMNS[sort] ?? 'code';
+    const direction = order === 'desc' ? 'DESC' : 'ASC';
+    const count = await pool.query(
+        `SELECT COUNT(*)::int AS total FROM courses ${whereSql}`, params);
+    const page_ = await pool.query(
+        `SELECT ${COLUMNS} FROM courses ${whereSql}
+        ORDER BY ${column} ${direction}, id
+        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, (page - 1) * limit]);
+
+    return { rows: page_.rows.map(toCourse), total: count.rows[0].total };
+}
 async function findAll() {
     const { rows } = await pool.query(`SELECT ${COLUMNS} FROM courses ORDER BY code`);
     return rows.map(toCourse);
@@ -42,11 +73,11 @@ async function findByCode(code) {
 async function insertIfCodeFree(course) {
     try {
         const { rows } = await pool.query(
-        `INSERT INTO courses (id, code, title, credits, trimester, language, capacity, seats_available, notes, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $9)
+        `INSERT INTO courses (id, code, title, credits, trimester, language, capacity, seats_available,topic, notes, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $10)
         RETURNING ${COLUMNS}`,
         [course.id, course.code, course.title, course.credits, course.trimester,
-        course.language, course.capacity, course.notes ?? null, course.createdAt]
+        course.language, course.capacity,course.topic ?? null, course.notes ?? null, course.createdAt]
         );
         return { ok: true, record: toCourse(rows[0]) };
     } catch (err) {
@@ -100,6 +131,7 @@ async function remove(id) {
 }
 
 module.exports = {
+    findPage,
     findAll,
     findById,
     findByCode,
