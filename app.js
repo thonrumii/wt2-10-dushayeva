@@ -20,6 +20,7 @@ app.locals.personal={
 };
 
 app.use(express.urlencoded({extended:false}));
+app.use(express.json({limit:'10kb'}))
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(logger);
 app.use('/courses', coursesRouter);

@@ -1,8 +1,8 @@
 const courses = require('../services/courses.service');
 //get /
 async function home(req, res) {
-  const all = await courses.list({});
-  res.render('home', { count: all.length });
+  const {meta} = await courses.list({});
+  res.render('home', { count: meta.total });
 }
 //get /about
 function about(req, res) {

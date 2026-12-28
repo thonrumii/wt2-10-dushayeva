@@ -19,6 +19,7 @@ const courseSchema = {
   },
   capacity: { label: 'Capacity', type: 'integer', required: true, min: 1, max: 500 },
   notes: { label: 'Notes', type: 'string', required: false, max: 500 },
+  topic: { label: 'Topic', type: 'string', required: false, min: 2, max: 100, pattern:/^[a-z0-9_]+$/, patternMessage:'Topic must be lowercase letters, digits or underscores, for example web_development.' },
 };
 
 module.exports = { courseSchema };

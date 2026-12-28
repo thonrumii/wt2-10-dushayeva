@@ -1,116 +1,193 @@
-const fs=require('node:fs/promises');
-const path=require('node:path');
-const DATA_FILE = path.join(__dirname,'..', 'data', 'courses.json');
-const TEMP_FILE=`${DATA_FILE}.tmp`;
+const {pool}=require('../lib/db');
+const COLUMNS=`id, code, title, credits, trimester, language, capacity, seats_available, topic, notes, created_at, updated_at`;
+const SORT_COLUMNS={code:'code', title:'title', credits:'credits', trimester:'trimester'};
+const UPDATABLE = {
+    code: 'code',
+    title: 'title',
+    credits: 'credits',
+    trimester: 'trimester',
+    language: 'language',
+    capacity: 'capacity',
+    notes: 'notes',
+    topic:'topic',
+};
 
-class CorruptedDataError extends Error {
-    constructor(message='courses.json file is corrupted'){
-        super(message);
-        this.name='CorruptedDataError';
-        this.type='corrupted';
+function toCourse(row) {
+    if (!row) return null;
+    return {
+        id: row.id,
+        code: row.code,
+        title: row.title,
+        credits: row.credits,
+        trimester: row.trimester,
+        language: row.language,
+        capacity: row.capacity,
+        seatsAvailable: row.seats_available,
+        topic: row.topic,
+        notes: row.notes,
+        createdAt: row.created_at.toISOString(),
+        updatedAt: row.updated_at.toISOString(),
+    };
+}
+//escapes % and _ so it won't return every row in the search
+function escapeLike(text) {
+    return text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+async function findPage({ q, language, sort, order, page, limit }) {
+    const where = [];
+    const params = [];
+    if (q) {
+        params.push(`%${escapeLike(q)}%`);
+        const p = `$${params.length}`;
+        where.push(`(code ILIKE ${p} OR title ILIKE ${p} OR notes ILIKE ${p})`);
     }
-}
-let queue=Promise.resolve();
+    if (language) {
+        params.push(language);
+        where.push(`language = $${params.length}`);
+    }
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const column = SORT_COLUMNS[sort] ?? 'code';
+    const direction = order === 'desc' ? 'DESC' : 'ASC';
+    const count = await pool.query(
+        `SELECT COUNT(*)::int AS total FROM courses ${whereSql}`, params);
+    const page_ = await pool.query(
+        `SELECT ${COLUMNS} FROM courses ${whereSql}
+        ORDER BY ${column} ${direction}, id
+        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, (page - 1) * limit]);
 
-function enqueue(task){
-    const next=queue.then(task, task);
-    queue=next.catch(()=>{});
-    return next;
+    return { rows: page_.rows.map(toCourse), total: count.rows[0].total };
 }
-
-async function readAll(){
-    let raw;
-    try{
-        raw = await fs.readFile(DATA_FILE,'utf8');
-    } catch(err){
-        if(err.code==='ENOENT')return [];
+async function findAll() {
+    const { rows } = await pool.query(`SELECT ${COLUMNS} FROM courses ORDER BY code`);
+    return rows.map(toCourse);
+}
+async function findById(id) {
+    const { rows } = await pool.query(`SELECT ${COLUMNS} FROM courses WHERE id = $1`, [id]);
+    return toCourse(rows[0]);
+}
+async function findByCode(code) {
+    const { rows } = await pool.query(`SELECT ${COLUMNS} FROM courses WHERE code = $1`, [code]);
+    return toCourse(rows[0]);
+}
+async function insertIfCodeFree(course) {
+    try {
+        const { rows } = await pool.query(
+        `INSERT INTO courses (id, code, title, credits, trimester, language, capacity, seats_available,topic, notes, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $10)
+        RETURNING ${COLUMNS}`,
+        [course.id, course.code, course.title, course.credits, course.trimester,
+        course.language, course.capacity,course.topic ?? null, course.notes ?? null, course.createdAt]
+        );
+        return { ok: true, record: toCourse(rows[0]) };
+    } catch (err) {
+        if (err.code === '23505') return { ok: false, reason: 'duplicateCode' };
         throw err;
     }
-    if(raw.trim()==='')return [];
-
-    let parsed;
-    try{
-        parsed=JSON.parse(raw);
-    }catch(err){
-        throw new CorruptedDataError();
+}
+async function updateIfCodeFree(id, changes) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const current = await client.query('SELECT capacity FROM courses WHERE id = $1 FOR UPDATE', [id]);
+        if (current.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return { ok: false, reason: 'notFound' };
+        }
+        const sets = [];
+        const values = [];
+        for (const [key, column] of Object.entries(UPDATABLE)) {
+            if (changes[key] !== undefined) {
+                values.push(changes[key] ?? null);
+                sets.push(`${column} = $${values.length}`);
+            }
+        }
+        if (changes.capacity !== undefined) {
+            values.push(changes.capacity - current.rows[0].capacity);
+            sets.push(`seats_available = seats_available + $${values.length}`);
+        }
+        values.push(changes.updatedAt ?? new Date().toISOString());
+        sets.push(`updated_at = $${values.length}`);
+        values.push(id);
+        const { rows } = await client.query(
+            `UPDATE courses SET ${sets.join(', ')}
+            WHERE id = $${values.length}
+            RETURNING ${COLUMNS}`,
+            values
+        );
+        await client.query('COMMIT');
+        return { ok: true, record: toCourse(rows[0]) };
+    } catch (err) {
+        await client.query('ROLLBACK');
+        if (err.code === '23505') return { ok: false, reason: 'duplicateCode' };
+        throw err;
+    } finally {
+        client.release();
     }
-    if(!Array.isArray(parsed)){
-        throw new CorruptedDataError('courses.json root is not an array');
-    }
-    return parsed;
 }
-
-async function writeAll(records){
-    await fs.mkdir(path.dirname(DATA_FILE), {recursive:true});
-    await fs.writeFile(TEMP_FILE,`${JSON.stringify(records,null,2)}\n`,'utf8');
-    await fs.rename(TEMP_FILE,DATA_FILE);
+async function remove(id) {
+    const { rowCount } = await pool.query('DELETE FROM courses WHERE id = $1', [id]);
+    return rowCount > 0;
 }
-
-function findAll(){
-    return enqueue(()=>readAll());
+async function findWithEnrollments(id) {
+    const { rows } = await pool.query(
+        `SELECT c.id, c.code, c.title, c.credits, c.trimester, c.language, c.capacity,
+                c.seats_available, c.topic, c.notes, c.created_at, c.updated_at,
+                e.id AS enrollment_id, e.grade_percent, e.status AS enrollment_status,
+                s.id AS student_id, s.full_name, s.student_code
+        FROM courses c
+        LEFT JOIN enrollments e ON e.course_id = c.id
+        LEFT JOIN students s    ON s.id = e.student_id
+        WHERE c.id = $1
+        ORDER BY s.full_name NULLS LAST, e.id`,
+        [id]
+    );
+    if (rows.length === 0) return null;
+    const course = toCourse(rows[0]);
+    course.enrollments = rows
+        .filter((r) => r.enrollment_id !== null) 
+        .map((r) => ({
+        id: r.enrollment_id,
+        gradePercent: r.grade_percent === null ? null : Number(r.grade_percent),
+        status: r.enrollment_status,
+        student: {
+            id: r.student_id,
+            fullName: r.full_name,
+            studentCode: r.student_code,
+        },
+        }));
+    return course;
 }
-function findById(id){
-    return enqueue(async()=>{
-        const records = await readAll();
-        return records.find((c)=>c.id===id)??null;
-    });
+async function courseGradesReport({ from, to }) {
+    const { rows } = await pool.query(
+        `SELECT c.code,
+                c.title,
+                (COUNT(e.id) FILTER (WHERE e.status <> 'dropped'))::int AS enrolled,
+                ROUND(AVG(e.grade_percent) FILTER (WHERE e.status <> 'dropped'), 2) AS avg_grade
+        FROM courses c
+        LEFT JOIN enrollments e
+                ON e.course_id = c.id
+                AND ($1::timestamptz IS NULL OR e.created_at >= $1)
+                AND ($2::timestamptz IS NULL OR e.created_at <  $2)
+        GROUP BY c.id, c.code, c.title
+        ORDER BY c.code`,
+        [from ?? null, to ?? null]
+    );
+    return rows.map((r) => ({
+        code: r.code,
+        title: r.title,
+        enrolled: r.enrolled,
+        avgGrade: r.avg_grade === null ? null : Number(r.avg_grade),
+    }));
 }
-function findByCode(code){
-    return enqueue(async()=>{
-        const records=await readAll();
-        return records.find((c)=>c.code===code)??null;
-    });
-}
-
-function insertIfCodeFree(course){
-    return enqueue(async()=>{
-        const records= await readAll();
-        if(records.some((c)=>c.code===course.code)){
-            return{ok:false, reason:'duplicateCode'};
-        }
-        await writeAll([...records, course]);
-        return {ok:true, record:course};
-    });
-}
-
-function updateIfCodeFree(id, changes){
-    return enqueue(async()=>{
-        const records=await readAll();
-        const index=records.findIndex((c)=>c.id===id);
-        if(index===-1){
-            return {ok:false, reason:'notFound'};
-        }
-        if(changes.code!==undefined && records.some((c,i)=>i!==index && c.code===changes.code)){
-            return{ok:false, reason:'duplicateCode'};
-        }
-        const updated={
-            ...records[index],
-            ...changes,
-            id:records[index].id,
-            createdAt:records[index].createdAt,
-        };
-        records[index]=updated;
-        await writeAll(records);
-        return {ok:true, record:updated};
-    });
-}
-
-function remove(id){
-    return enqueue(async()=>{
-        const records=await readAll();
-        const remaining=records.filter((c)=>c.id!==id);
-        if(remaining.length===records.length){return false;}
-        await writeAll(remaining);
-        return true;
-    });
-}
-
-module.exports={
-    CorruptedDataError,
+module.exports = {
+    findPage,
     findAll,
-    findByCode,
     findById,
+    findByCode,
+    findWithEnrollments,
     insertIfCodeFree,
     updateIfCodeFree,
     remove,
+    courseGradesReport
 };

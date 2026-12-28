@@ -11,7 +11,7 @@ const BLANK_FORM={
 //get /courses
 async function list(req, res) {
     const query = req.query;
-    const items = await courses.list(query);
+    const {data: items} = await courses.list(query);
     res.render('courses/list', {
         items,
         query: {
@@ -80,8 +80,41 @@ async function remove(req, res) {
 async function apiList(req, res) {
   res.json(await courses.list(req.query));
 }
-//get /api/courses/:id 
-function apiShow(req, res) {
-  res.json(res.locals.item);
+//get /api/courses/:id?include=external
+async function apiShow(req, res) {
+    res.json(await courses.getDetails(req.params.id, req.query));
 }
-module.exports = {list,showNew,show,showEdit, create,update, remove,apiList,apiShow };
+//post /api/courses
+async function apiCreate(req,res){
+    const course=await courses.create(req.validated);
+    res.status(201).location(`/api/courses/${course.id}`).json(course);
+}
+//put /api/courses/:id
+async function apiUpdate(req, res) {
+    res.json(await courses.update(req.params.id, req.validated));
+}
+//delte /api/courses/:id: 204 on success, 409 if enrollments reference it
+async function apiRemove(req, res) {
+    await courses.remove(req.params.id);
+    res.status(204).end();
+}
+//get /api/courses/:id/enrollments?status=
+async function apiEnrollments(req, res) {
+    res.json(await courses.listEnrollments(res.locals.item.id, req.query));
+}
+//post /api/courses/:id/enrollments
+async function apiEnroll(req, res) {
+    const enrollment = await courses.enrollStudent(req.params.id, req.validated.studentId);
+    res.status(201)
+        .location(`/api/courses/${req.params.id}/enrollments/${enrollment.id}`)
+        .json(enrollment);
+}
+//get /api/reports/course-grades
+async function apiGradesReport(req,res){
+    res.json(await courses.courseGradesReport(req.query));
+}
+//get /api/external/books?subject=
+async function apiExternalBooks(req, res) {
+  res.json(await courses.externalBooks(req.query));
+}
+module.exports = {list,showNew,show,showEdit, create,update, remove,apiList,apiShow , apiCreate,apiUpdate,apiRemove,apiEnrollments, apiEnroll, apiGradesReport, apiExternalBooks};
