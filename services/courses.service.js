@@ -135,7 +135,7 @@ async function enrollStudent(courseId, studentId) {
     const course = await repo.findById(courseId);
     if (!course) throw fail('notFound', 'Course not found.');
     const student = await students.findById(studentId);
-    if (!student) throw fail('validation', 'Invalid query.', {
+    if (!student) throw fail('validation', 'The student does not exist.', {
         studentId: 'The student does not exist.',
     });
     const result = await enrollments.enroll(studentId, courseId);
