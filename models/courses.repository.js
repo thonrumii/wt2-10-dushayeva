@@ -163,7 +163,7 @@ async function courseGradesReport({ from, to }) {
         `SELECT c.code,
                 c.title,
                 (COUNT(e.id) FILTER (WHERE e.status <> 'dropped'))::int AS enrolled,
-                ROUND(AVG(e.grade_percent) FILTER (WHERE e.status <> 'dropped'), 2) AS avg_grade,
+                ROUND(AVG(e.grade_percent) FILTER (WHERE e.status <> 'dropped'), 2) AS avg_grade
         FROM courses c
         LEFT JOIN enrollments e
                 ON e.course_id = c.id
