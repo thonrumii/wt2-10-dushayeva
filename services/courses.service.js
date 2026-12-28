@@ -2,6 +2,7 @@ const {randomUUID}=require('node:crypto');
 const repo=require('../models/courses.repository.js');
 const enrollments=require('../models/enrollments.repository.js');
 const students = require('../models/students.repository');
+const books = require('./openlibrary.client');
 const LANGUAGES = ['en', 'ru', 'kz'];
 const SORT_FIELDS = ['code', 'title', 'credits', 'trimester'];
 const ORDERS = ['asc', 'desc'];
@@ -117,9 +118,16 @@ async function listEnrollments(courseId, query = {}) {
     await getById(courseId); 
     return enrollments.findByCourse(courseId, status || undefined);
 }
-async function getDetails(id) {
+async function getDetails(id,query={}) {
+    const include = query.include ?? '';
+    if (include !== '' && include !== 'external') {
+        throw fail('validation', 'Invalid query.', { include: 'include must be external.' });
+    }
     const course = await repo.findWithEnrollments(id);
     if (!course) throw fail('notFound', 'Course not found.');
+    if (include === 'external') {
+        course.external = course.topic ? await books.getBooksForSubject(course.topic) : null;
+    }
     return course;
 }
 //post /api/courses/:id/enrollments
@@ -156,6 +164,13 @@ async function courseGradesReport(query = {}) {
     }
     return repo.courseGradesReport({ from, to });
 }
+// GET /api/external/books?subject=
+async function externalBooks(query = {}) {
+    if (typeof query.subject !== 'string') {
+        throw fail('validation', 'Invalid query.', { subject: 'subject is required.' });
+    }
+    return books.getBooksForSubject(query.subject);
+}
 module.exports = {
     LANGUAGES,
     SORT_FIELDS,
@@ -168,5 +183,6 @@ module.exports = {
     listEnrollments,
     getDetails,
     enrollStudent,
-    courseGradesReport
+    courseGradesReport,
+    externalBooks
 };

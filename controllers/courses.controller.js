@@ -80,9 +80,9 @@ async function remove(req, res) {
 async function apiList(req, res) {
   res.json(await courses.list(req.query));
 }
-//get /api/courses/:id 
+//get /api/courses/:id?include=external
 async function apiShow(req, res) {
-  res.json(await courses.getDetails(req.params.id));
+    res.json(await courses.getDetails(req.params.id, req.query));
 }
 //post /api/courses
 async function apiCreate(req,res){
@@ -113,4 +113,8 @@ async function apiEnroll(req, res) {
 async function apiGradesReport(req,res){
     res.json(await courses.courseGradesReport(req.query));
 }
-module.exports = {list,showNew,show,showEdit, create,update, remove,apiList,apiShow , apiCreate,apiUpdate,apiRemove,apiEnrollments, apiEnroll, apiGradesReport};
+//get /api/external/books?subject=
+async function apiExternalBooks(req, res) {
+  res.json(await courses.externalBooks(req.query));
+}
+module.exports = {list,showNew,show,showEdit, create,update, remove,apiList,apiShow , apiCreate,apiUpdate,apiRemove,apiEnrollments, apiEnroll, apiGradesReport, apiExternalBooks};
