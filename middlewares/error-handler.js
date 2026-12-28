@@ -23,8 +23,12 @@ const PG_RULES = {
     '22P02': { status: 400, message: 'The ID or a value has an invalid format.' },
     '22001': { status: 400, message: 'A value is too long.' },
 };
-
+const BODY_PARSER_ERRORS = {
+    'entity.parse.failed': { status: 400, message: 'The request body is not valid JSON.' },
+    'entity.too.large': { status: 413, message: 'The request body is too large.' },
+};
 function mapError(err) {
+    if (BODY_PARSER_ERRORS[err.type]) return BODY_PARSER_ERRORS[err.type];
     if (PG_RULES[err.code]) return PG_RULES[err.code];
     if (STATUS_BY_TYPE[err.type]) {
         return { status: STATUS_BY_TYPE[err.type], message: err.message };
