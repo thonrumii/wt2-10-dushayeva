@@ -81,8 +81,8 @@ async function apiList(req, res) {
   res.json(await courses.list(req.query));
 }
 //get /api/courses/:id 
-function apiShow(req, res) {
-  res.json(res.locals.item);
+async function apiShow(req, res) {
+  res.json(await courses.getDetails(req.params.id));
 }
 //post /api/courses
 async function apiCreate(req,res){

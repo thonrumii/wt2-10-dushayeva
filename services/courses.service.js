@@ -116,6 +116,11 @@ async function listEnrollments(courseId, query = {}) {
     await getById(courseId); 
     return enrollments.findByCourse(courseId, status || undefined);
 }
+async function getDetails(id) {
+    const course = await repo.findWithEnrollments(id);
+    if (!course) throw fail('notFound', 'Course not found.');
+    return course;
+}
 module.exports = {
     LANGUAGES,
     SORT_FIELDS,
@@ -125,5 +130,6 @@ module.exports = {
     create,
     update,
     remove,
-    listEnrollments
+    listEnrollments,
+    getDetails
 };

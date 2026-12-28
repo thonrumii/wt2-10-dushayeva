@@ -129,12 +129,42 @@ async function remove(id) {
     const { rowCount } = await pool.query('DELETE FROM courses WHERE id = $1', [id]);
     return rowCount > 0;
 }
+async function findWithEnrollments(id) {
+    const { rows } = await pool.query(
+        `SELECT c.id, c.code, c.title, c.credits, c.trimester, c.language, c.capacity,
+                c.seats_available, c.topic, c.notes, c.created_at, c.updated_at,
+                e.id AS enrollment_id, e.grade_percent, e.status AS enrollment_status,
+                s.id AS student_id, s.full_name, s.student_code
+        FROM courses c
+        LEFT JOIN enrollments e ON e.course_id = c.id
+        LEFT JOIN students s    ON s.id = e.student_id
+        WHERE c.id = $1
+        ORDER BY s.full_name NULLS LAST, e.id`,
+        [id]
+    );
+    if (rows.length === 0) return null;
+    const course = toCourse(rows[0]);
+    course.enrollments = rows
+        .filter((r) => r.enrollment_id !== null) 
+        .map((r) => ({
+        id: r.enrollment_id,
+        gradePercent: r.grade_percent === null ? null : Number(r.grade_percent),
+        status: r.enrollment_status,
+        student: {
+            id: r.student_id,
+            fullName: r.full_name,
+            studentCode: r.student_code,
+        },
+        }));
+    return course;
+}
 
 module.exports = {
     findPage,
     findAll,
     findById,
     findByCode,
+    findWithEnrollments,
     insertIfCodeFree,
     updateIfCodeFree,
     remove,
