@@ -162,8 +162,8 @@ async function courseGradesReport({ from, to }) {
     const { rows } = await pool.query(
         `SELECT c.code,
                 c.title,
-                COUNT(e.id)::int                  AS enrolled,
-                ROUND(AVG(e.grade_percent), 2)    AS avg_grade
+                (COUNT(e.id) FILTER (WHERE e.status <> 'dropped'))::int AS enrolled,
+                ROUND(AVG(e.grade_percent) FILTER (WHERE e.status <> 'dropped'), 2) AS avg_grade,
         FROM courses c
         LEFT JOIN enrollments e
                 ON e.course_id = c.id
