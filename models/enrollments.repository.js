@@ -24,5 +24,35 @@ async function findByCourse(courseId, status) {
         ORDER BY created_at, id`, params);
     return rows.map(toEnrollment);
 }
-
-module.exports = { findByCourse };
+async function enroll(studentId, courseId) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const seat = await client.query(
+        `UPDATE courses
+            SET seats_available = seats_available - 1,
+                updated_at = now()
+            WHERE id = $1 AND seats_available > 0
+            RETURNING id, code, seats_available`,
+        [courseId]
+        );
+        if (seat.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return { ok: false, reason: 'full' };
+        }
+        const { rows } = await client.query(
+        `INSERT INTO enrollments (student_id, course_id, status)
+        VALUES ($1, $2, 'enrolled')
+        RETURNING id, student_id, course_id, grade_percent, status, created_at`,
+        [studentId, courseId]
+        );
+        await client.query('COMMIT');
+        return { ok: true, record: toEnrollment(rows[0]), seatsLeft: seat.rows[0].seats_available };
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
+    }
+}
+module.exports = { findByCourse, enroll};

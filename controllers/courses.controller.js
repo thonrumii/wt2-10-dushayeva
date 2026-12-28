@@ -102,4 +102,11 @@ async function apiRemove(req, res) {
 async function apiEnrollments(req, res) {
     res.json(await courses.listEnrollments(res.locals.item.id, req.query));
 }
-module.exports = {list,showNew,show,showEdit, create,update, remove,apiList,apiShow , apiCreate,apiUpdate,apiRemove,apiEnrollments};
+//post /api/courses/:id/enrollments
+async function apiEnroll(req, res) {
+    const enrollment = await courses.enrollStudent(req.params.id, req.validated.studentId);
+    res.status(201)
+        .location(`/api/courses/${req.params.id}/enrollments/${enrollment.id}`)
+        .json(enrollment);
+}
+module.exports = {list,showNew,show,showEdit, create,update, remove,apiList,apiShow , apiCreate,apiUpdate,apiRemove,apiEnrollments, apiEnroll};

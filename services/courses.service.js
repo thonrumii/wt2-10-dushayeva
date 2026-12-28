@@ -1,6 +1,7 @@
 const {randomUUID}=require('node:crypto');
 const repo=require('../models/courses.repository.js');
 const enrollments=require('../models/enrollments.repository.js');
+const students = require('../models/students.repository');
 const LANGUAGES = ['en', 'ru', 'kz'];
 const SORT_FIELDS = ['code', 'title', 'credits', 'trimester'];
 const ORDERS = ['asc', 'desc'];
@@ -121,6 +122,18 @@ async function getDetails(id) {
     if (!course) throw fail('notFound', 'Course not found.');
     return course;
 }
+//post /api/courses/:id/enrollments
+async function enrollStudent(courseId, studentId) {
+    const course = await repo.findById(courseId);
+    if (!course) throw fail('notFound', 'Course not found.');
+    const student = await students.findById(studentId);
+    if (!student) throw fail('validation', 'Invalid query.', {
+        studentId: 'The student does not exist.',
+    });
+    const result = await enrollments.enroll(studentId, courseId);
+    if (!result.ok) throw fail('conflict', 'This course has no free seats.');
+    return result.record;
+}
 module.exports = {
     LANGUAGES,
     SORT_FIELDS,
@@ -131,5 +144,6 @@ module.exports = {
     update,
     remove,
     listEnrollments,
-    getDetails
+    getDetails,
+    enrollStudent
 };
